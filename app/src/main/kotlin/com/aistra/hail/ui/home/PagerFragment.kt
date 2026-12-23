@@ -3,6 +3,7 @@ package com.aistra.hail.ui.home
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.text.format.DateFormat
 import android.view.*
 import android.widget.EditText
 import androidx.appcompat.widget.SearchView
@@ -47,10 +48,14 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import java.util.Calendar
+import java.util.concurrent.TimeUnit
 
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
@@ -194,18 +199,23 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 1 -> setListFrozen(!frozen, listOf(info))
                 2 -> {
                     val values = resources.getIntArray(R.array.deferred_task_values)
-                    val entries = arrayOfNulls<String>(values.size)
+                    val entries = arrayOfNulls<String>(values.size + 1)
                     values.forEachIndexed { i, it ->
                         entries[i] = resources.getQuantityString(R.plurals.deferred_task_entry, it, it)
                     }
+                    entries[values.size] = getString(R.string.deferred_task_at_time)
                     MaterialAlertDialogBuilder(activity).setTitle(R.string.action_deferred_task)
                         .setItems(entries) { _, i ->
+                            if (i == values.size) {
+                                showDeferredTimePicker(info, !frozen, action)
+                                return@setItems
+                            }
                             HWork.setDeferredFrozen(pkg, !frozen, values[i].toLong())
-                            Snackbar.make(
-                                activity.fab, resources.getQuantityString(
+                            showDeferredSnackbar(
+                                pkg, resources.getQuantityString(
                                     R.plurals.msg_deferred_task, values[i], values[i], action, info.name
-                                ), Snackbar.LENGTH_INDEFINITE
-                            ).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
+                                )
+                            )
                         }.setNegativeButton(android.R.string.cancel, null).show()
                 }
 
@@ -448,6 +458,41 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 )
             }
         }
+    }
+
+    private fun showDeferredTimePicker(info: AppInfo, frozen: Boolean, action: String) {
+        val now = Calendar.getInstance()
+        val picker = MaterialTimePicker.Builder()
+            .setTimeFormat(if (DateFormat.is24HourFormat(activity)) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H)
+            .setHour(now.get(Calendar.HOUR_OF_DAY))
+            .setMinute(now.get(Calendar.MINUTE))
+            .setTitleText(R.string.deferred_task_at_time)
+            .build()
+        picker.addOnPositiveButtonClickListener {
+            val target = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, picker.hour)
+                set(Calendar.MINUTE, picker.minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                // A time that has already passed means tomorrow
+                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_MONTH, 1)
+            }
+            HWork.setDeferredFrozen(
+                info.packageName, frozen, target.timeInMillis - System.currentTimeMillis(), TimeUnit.MILLISECONDS
+            )
+            showDeferredSnackbar(
+                info.packageName, getString(
+                    R.string.msg_deferred_task_at,
+                    DateFormat.getTimeFormat(activity).format(target.time), action, info.name
+                )
+            )
+        }
+        picker.show(childFragmentManager, "deferred_time")
+    }
+
+    private fun showDeferredSnackbar(packageName: String, text: String) {
+        Snackbar.make(activity.fab, text, Snackbar.LENGTH_INDEFINITE)
+            .setAction(R.string.action_undo) { HWork.cancelWork(packageName) }.show()
     }
 
     private fun showTagDialog(list: List<AppInfo>? = null) {

@@ -13,7 +13,7 @@ object HWork {
     fun cancelWork(name: String) =
         WorkManager.getInstance(app).cancelUniqueWork(name)
 
-    fun setDeferredFrozen(packageName: String, frozen: Boolean = true, minutes: Long) {
+    fun setDeferredFrozen(packageName: String, frozen: Boolean = true, delay: Long, unit: TimeUnit = TimeUnit.MINUTES) {
         WorkManager.getInstance(app).enqueueUniqueWork(
             packageName,
             ExistingWorkPolicy.REPLACE,
@@ -22,7 +22,7 @@ object HWork {
                     HailData.KEY_PACKAGE to packageName,
                     HailData.KEY_FROZEN to frozen
                 )
-            ).setInitialDelay(minutes, TimeUnit.MINUTES).build()
+            ).setInitialDelay(delay, unit).build()
         )
     }
 

@@ -156,4 +156,6 @@
     <string name="state_uninstalled">已卸载</string>
     <string name="donate_kofi">Ko-fi</string>
     <string name="mode_jailbreak_disable">越狱 - 停用</string>
+    <string name="deferred_task_at_time">指定时间…</string>
+    <string name="msg_deferred_task_at">%1$s %2$s：%3$s</string>
 </resources>

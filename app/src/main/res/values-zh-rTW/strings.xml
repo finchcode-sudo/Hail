@@ -155,4 +155,6 @@
     <string name="state_suspended">已暫停</string>
     <string name="donate_kofi">Ko-fi</string>
     <string name="state_uninstalled">已解除安裝</string>
+    <string name="deferred_task_at_time">指定時間…</string>
+    <string name="msg_deferred_task_at">%1$s %2$s：%3$s</string>
 </resources>

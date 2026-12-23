@@ -158,4 +158,6 @@
     <string name="state_suspended">Suspended</string>
     <string name="state_uninstalled">Uninstalled</string>
     <string name="mode_jailbreak_disable">Jailbreak - Disable</string>
+    <string name="deferred_task_at_time">At a specific time…</string>
+    <string name="msg_deferred_task_at">%2$s at %1$s: %3$s</string>
 </resources>
