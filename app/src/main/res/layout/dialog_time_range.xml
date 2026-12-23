@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/deferred_range_start"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+        <TimePicker
+            android:id="@+id/start_picker"
+            android:layout_width="wrap_content"
+            android:layout_height="128dp"
+            android:layout_gravity="center_horizontal"
+            android:descendantFocusability="blocksDescendants"
+            android:timePickerMode="spinner" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/deferred_range_end"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+        <TimePicker
+            android:id="@+id/end_picker"
+            android:layout_width="wrap_content"
+            android:layout_height="128dp"
+            android:layout_gravity="center_horizontal"
+            android:descendantFocusability="blocksDescendants"
+            android:timePickerMode="spinner" />
+    </LinearLayout>
+</ScrollView>

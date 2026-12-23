@@ -38,6 +38,7 @@ import com.aistra.hail.app.HailApi
 import com.aistra.hail.app.HailApi.addTag
 import com.aistra.hail.app.HailData
 import com.aistra.hail.databinding.DialogInputBinding
+import com.aistra.hail.databinding.DialogTimeRangeBinding
 import com.aistra.hail.databinding.FragmentPagerBinding
 import com.aistra.hail.extensions.*
 import com.aistra.hail.ui.main.MainFragment
@@ -48,8 +49,6 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
-import com.google.android.material.timepicker.MaterialTimePicker
-import com.google.android.material.timepicker.TimeFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -460,25 +459,23 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun showDeferredRangePicker(info: AppInfo, frozen: Boolean, action: String) {
+        val binding = DialogTimeRangeBinding.inflate(layoutInflater)
         val now = Calendar.getInstance()
-        val hour = now.get(Calendar.HOUR_OF_DAY)
-        val minute = now.get(Calendar.MINUTE)
-        showTimePicker(R.string.deferred_range_start, hour, minute) { startHour, startMinute ->
-            showTimePicker(R.string.deferred_range_end, (startHour + 1) % 24, startMinute) { endHour, endMinute ->
-                scheduleRange(info, frozen, action, startHour, startMinute, endHour, endMinute)
-            }
+        val is24Hour = DateFormat.is24HourFormat(activity)
+        listOf(binding.startPicker, binding.endPicker).forEachIndexed { i, picker ->
+            picker.setIs24HourView(is24Hour)
+            picker.hour = (now.get(Calendar.HOUR_OF_DAY) + i) % 24
+            picker.minute = now.get(Calendar.MINUTE)
         }
-    }
-
-    private fun showTimePicker(title: Int, hour: Int, minute: Int, onPicked: (Int, Int) -> Unit) {
-        val picker = MaterialTimePicker.Builder()
-            .setTimeFormat(if (DateFormat.is24HourFormat(activity)) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H)
-            .setHour(hour)
-            .setMinute(minute)
-            .setTitleText(title)
-            .build()
-        picker.addOnPositiveButtonClickListener { onPicked(picker.hour, picker.minute) }
-        picker.show(childFragmentManager, "time_$title")
+        MaterialAlertDialogBuilder(activity).setTitle(R.string.deferred_task_range)
+            .setView(binding.root)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                scheduleRange(
+                    info, frozen, action,
+                    binding.startPicker.hour, binding.startPicker.minute,
+                    binding.endPicker.hour, binding.endPicker.minute
+                )
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     private fun scheduleRange(
