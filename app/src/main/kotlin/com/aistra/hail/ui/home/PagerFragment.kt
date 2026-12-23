@@ -55,7 +55,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
@@ -203,11 +202,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     values.forEachIndexed { i, it ->
                         entries[i] = resources.getQuantityString(R.plurals.deferred_task_entry, it, it)
                     }
-                    entries[values.size] = getString(R.string.deferred_task_at_time)
+                    entries[values.size] = getString(R.string.deferred_task_range)
                     MaterialAlertDialogBuilder(activity).setTitle(R.string.action_deferred_task)
                         .setItems(entries) { _, i ->
                             if (i == values.size) {
-                                showDeferredTimePicker(info, !frozen, action)
+                                showDeferredRangePicker(info, !frozen, action)
                                 return@setItems
                             }
                             HWork.setDeferredFrozen(pkg, !frozen, values[i].toLong())
@@ -460,39 +459,64 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         }
     }
 
-    private fun showDeferredTimePicker(info: AppInfo, frozen: Boolean, action: String) {
+    private fun showDeferredRangePicker(info: AppInfo, frozen: Boolean, action: String) {
         val now = Calendar.getInstance()
+        val hour = now.get(Calendar.HOUR_OF_DAY)
+        val minute = now.get(Calendar.MINUTE)
+        showTimePicker(R.string.deferred_range_start, hour, minute) { startHour, startMinute ->
+            showTimePicker(R.string.deferred_range_end, (startHour + 1) % 24, startMinute) { endHour, endMinute ->
+                scheduleRange(info, frozen, action, startHour, startMinute, endHour, endMinute)
+            }
+        }
+    }
+
+    private fun showTimePicker(title: Int, hour: Int, minute: Int, onPicked: (Int, Int) -> Unit) {
         val picker = MaterialTimePicker.Builder()
             .setTimeFormat(if (DateFormat.is24HourFormat(activity)) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H)
-            .setHour(now.get(Calendar.HOUR_OF_DAY))
-            .setMinute(now.get(Calendar.MINUTE))
-            .setTitleText(R.string.deferred_task_at_time)
+            .setHour(hour)
+            .setMinute(minute)
+            .setTitleText(title)
             .build()
-        picker.addOnPositiveButtonClickListener {
-            val target = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, picker.hour)
-                set(Calendar.MINUTE, picker.minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-                // A time that has already passed means tomorrow
-                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_MONTH, 1)
-            }
-            HWork.setDeferredFrozen(
-                info.packageName, frozen, target.timeInMillis - System.currentTimeMillis(), TimeUnit.MILLISECONDS
-            )
-            showDeferredSnackbar(
-                info.packageName, getString(
-                    R.string.msg_deferred_task_at,
-                    DateFormat.getTimeFormat(activity).format(target.time), action, info.name
-                )
-            )
+        picker.addOnPositiveButtonClickListener { onPicked(picker.hour, picker.minute) }
+        picker.show(childFragmentManager, "time_$title")
+    }
+
+    private fun scheduleRange(
+        info: AppInfo, frozen: Boolean, action: String,
+        startHour: Int, startMinute: Int, endHour: Int, endMinute: Int
+    ) {
+        fun timeOf(hour: Int, minute: Int) = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
         }
-        picker.show(childFragmentManager, "deferred_time")
+
+        val now = System.currentTimeMillis()
+        val start = timeOf(startHour, startMinute)
+        val end = timeOf(endHour, endMinute)
+        // The range crosses midnight
+        if (end <= start) end.add(Calendar.DAY_OF_MONTH, 1)
+        // Already inside a range which began yesterday, or today's range is over
+        val yesterdayEnd = (end.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, -1) }
+        val shift = if (yesterdayEnd.timeInMillis > now) -1 else if (end.timeInMillis <= now) 1 else 0
+        start.add(Calendar.DAY_OF_MONTH, shift)
+        end.add(Calendar.DAY_OF_MONTH, shift)
+        HWork.setRangeFrozen(
+            info.packageName, frozen, (start.timeInMillis - now).coerceAtLeast(0), end.timeInMillis - now
+        )
+        val format = DateFormat.getTimeFormat(activity)
+        showDeferredSnackbar(
+            info.packageName, getString(
+                R.string.msg_deferred_range,
+                format.format(start.time), format.format(end.time), action, info.name
+            )
+        )
     }
 
     private fun showDeferredSnackbar(packageName: String, text: String) {
         Snackbar.make(activity.fab, text, Snackbar.LENGTH_INDEFINITE)
-            .setAction(R.string.action_undo) { HWork.cancelWork(packageName) }.show()
+            .setAction(R.string.action_undo) { HWork.cancelDeferred(packageName) }.show()
     }
 
     private fun showTagDialog(list: List<AppInfo>? = null) {

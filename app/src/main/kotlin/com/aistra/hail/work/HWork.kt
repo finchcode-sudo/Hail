@@ -13,9 +13,27 @@ object HWork {
     fun cancelWork(name: String) =
         WorkManager.getInstance(app).cancelUniqueWork(name)
 
-    fun setDeferredFrozen(packageName: String, frozen: Boolean = true, delay: Long, unit: TimeUnit = TimeUnit.MINUTES) {
+    private fun endWorkName(packageName: String) = "$packageName:end"
+
+    fun cancelDeferred(packageName: String) {
+        cancelWork(packageName)
+        cancelWork(endWorkName(packageName))
+    }
+
+    fun setDeferredFrozen(packageName: String, frozen: Boolean = true, minutes: Long) {
+        cancelWork(endWorkName(packageName))
+        enqueueFrozen(packageName, packageName, frozen, minutes, TimeUnit.MINUTES)
+    }
+
+    /** Set [frozen] at the start of the range and revert it at the end */
+    fun setRangeFrozen(packageName: String, frozen: Boolean, startDelay: Long, endDelay: Long) {
+        enqueueFrozen(packageName, packageName, frozen, startDelay, TimeUnit.MILLISECONDS)
+        enqueueFrozen(endWorkName(packageName), packageName, !frozen, endDelay, TimeUnit.MILLISECONDS)
+    }
+
+    private fun enqueueFrozen(name: String, packageName: String, frozen: Boolean, delay: Long, unit: TimeUnit) {
         WorkManager.getInstance(app).enqueueUniqueWork(
-            packageName,
+            name,
             ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<FrozenWorker>().setInputData(
                 workDataOf(
