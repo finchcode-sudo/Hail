@@ -214,6 +214,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                                     R.plurals.msg_deferred_task, values[i], values[i], action, info.name
                                 )
                             )
+                        }.setNeutralButton(R.string.deferred_task_remove) { _, _ ->
+                            HWork.cancelDeferred(pkg)
+                            HUI.showToast(getString(R.string.msg_deferred_removed, info.name))
                         }.setNegativeButton(android.R.string.cancel, null).show()
                 }
 

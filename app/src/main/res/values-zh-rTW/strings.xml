@@ -159,4 +159,6 @@
     <string name="deferred_range_start">開始時間</string>
     <string name="deferred_range_end">結束時間</string>
     <string name="msg_deferred_range">%1$s 至 %2$s %3$s：%4$s</string>
+    <string name="deferred_task_remove">解除定時任務</string>
+    <string name="msg_deferred_removed">已解除定時任務：%s</string>
 </resources>

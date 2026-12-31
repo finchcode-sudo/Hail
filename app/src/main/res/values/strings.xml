@@ -162,4 +162,6 @@
     <string name="deferred_range_start">Start time</string>
     <string name="deferred_range_end">End time</string>
     <string name="msg_deferred_range">%3$s from %1$s to %2$s: %4$s</string>
+    <string name="deferred_task_remove">Cancel task</string>
+    <string name="msg_deferred_removed">Deferred task canceled: %s</string>
 </resources>
