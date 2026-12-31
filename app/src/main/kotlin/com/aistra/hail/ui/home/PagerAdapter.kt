@@ -14,6 +14,7 @@ import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.HailData
 import com.aistra.hail.utils.AppIconCache
 import com.aistra.hail.utils.HPackages.myUserId
+import com.aistra.hail.work.HWork
 import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.Job
 
@@ -52,6 +53,7 @@ class PagerAdapter(
             findViewById<TextView>(R.id.app_name).run {
                 text = buildString {
                     if (!HailData.grayscaleIcon && info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
+                    if (HWork.hasDeferred(info.packageName)) append("\u23F0")
                     if (info.whitelisted) append("\uD83D\uDD12")
                     append(info.name)
                 }
@@ -97,6 +99,6 @@ class PagerAdapter(
 }
 
 private fun AppInfo.getFlag(selectedList: List<AppInfo>) =
-    (1 shl state.ordinal) or (this in selectedList).shl(3) or whitelisted.shl(4)
+    (1 shl state.ordinal) or (this in selectedList).shl(3) or whitelisted.shl(4) or HWork.hasDeferred(packageName).shl(5)
 
 private fun Boolean.shl(bitCount: Int) = if (this) 1 shl bitCount else 0

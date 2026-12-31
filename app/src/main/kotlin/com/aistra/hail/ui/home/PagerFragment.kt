@@ -209,6 +209,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                                 return@setItems
                             }
                             HWork.setDeferredFrozen(pkg, !frozen, values[i].toLong())
+                            updateCurrentList()
                             showDeferredSnackbar(
                                 pkg, resources.getQuantityString(
                                     R.plurals.msg_deferred_task, values[i], values[i], action, info.name
@@ -217,6 +218,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                         }.apply {
                             if (HWork.hasDeferred(pkg)) setNeutralButton(R.string.deferred_task_remove) { _, _ ->
                                 HWork.cancelDeferred(pkg)
+                                updateCurrentList()
                                 HUI.showToast(getString(R.string.msg_deferred_removed, info.name))
                             }
                         }.setNegativeButton(android.R.string.cancel, null).show()
@@ -507,6 +509,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         HWork.setRangeFrozen(
             info.packageName, frozen, (start.timeInMillis - now).coerceAtLeast(0), end.timeInMillis - now
         )
+        updateCurrentList()
         val format = DateFormat.getTimeFormat(activity)
         showDeferredSnackbar(
             info.packageName, getString(
@@ -518,7 +521,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     private fun showDeferredSnackbar(packageName: String, text: String) {
         Snackbar.make(activity.fab, text, Snackbar.LENGTH_INDEFINITE)
-            .setAction(R.string.action_undo) { HWork.cancelDeferred(packageName) }.show()
+            .setAction(R.string.action_undo) {
+                HWork.cancelDeferred(packageName)
+                updateCurrentList()
+            }.show()
     }
 
     private fun showTagDialog(list: List<AppInfo>? = null) {
