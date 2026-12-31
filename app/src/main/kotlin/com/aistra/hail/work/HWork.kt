@@ -15,6 +15,11 @@ object HWork {
 
     private fun endWorkName(packageName: String) = "$packageName:end"
 
+    fun hasDeferred(packageName: String): Boolean =
+        listOf(packageName, endWorkName(packageName)).any { name ->
+            WorkManager.getInstance(app).getWorkInfosForUniqueWork(name).get().any { !it.state.isFinished }
+        }
+
     fun cancelDeferred(packageName: String) {
         cancelWork(packageName)
         cancelWork(endWorkName(packageName))

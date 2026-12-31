@@ -20,8 +20,8 @@ android {
         applicationId = "com.aistra.hail"
         minSdk = 23
         targetSdk = 36
-        versionCode = 40
-        versionName = "1.11.5"
+        versionCode = 41
+        versionName = "1.11.6"
     }
 
     signingConfigs {
